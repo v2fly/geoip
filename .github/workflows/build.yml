@@ -13,9 +13,11 @@ on:
       - "LICENSE"
       - "**/dependabot.yml"
 
+defaults:
+  run:
+    shell: bash
 permissions:
   contents: write
-
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
@@ -40,11 +42,10 @@ jobs:
           echo "RELEASE_NAME=$(date +%Y%m%d%H%M)" >> $GITHUB_ENV
           echo "YEAR=$(date +%Y)" >> $GITHUB_ENV
           echo "MONTH=$(date +%m)" >> $GITHUB_ENV
-        shell: bash
 
       - name: Get DB-IP Lite Country MMDB database
         run: |
-          curl -L -o dbip-country-lite.mmdb.gz "https://download.db-ip.com/free/dbip-country-lite-${{ env.YEAR }}-${{ env.MONTH }}.mmdb.gz"
+          curl -L --retry 3 --fail -o dbip-country-lite.mmdb.gz "https://download.db-ip.com/free/dbip-country-lite-${{ env.YEAR }}-${{ env.MONTH }}.mmdb.gz"
           gzip -d dbip-country-lite.mmdb.gz
           mkdir -p db-ip
           mv dbip-country-lite*.mmdb ./db-ip/dbip-country-lite.mmdb
@@ -61,11 +62,10 @@ jobs:
           done
 
       - name: Upload artifacts
-        if: github.event_name == 'pull_request'
         uses: actions/upload-artifact@v7
         with:
           name: output
-          path: ./output/
+          path: ./output/*
 
       - name: Git push assets to "release" branch
         if: github.event_name != 'pull_request'
